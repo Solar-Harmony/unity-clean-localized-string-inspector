@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Linq;
+using CleanLocalizedStringInspector;
 using UnityEditor;
 using UnityEditor.Localization;
 using UnityEngine;
@@ -28,6 +29,11 @@ namespace CleanLocalizedStringInspector.Editor
                 fontSize = 12,
                 fixedHeight = EditorGUIUtility.singleLineHeight + 2,
                 alignment = TextAnchor.MiddleLeft,
+            };
+
+            public static readonly GUIStyle textArea = new GUIStyle(EditorStyles.textArea)
+            {
+                wordWrap = true,
             };
         }
 
@@ -61,6 +67,13 @@ namespace CleanLocalizedStringInspector.Editor
             // This has to be drawn before property to be first to catch click event.
             DrawTableReferenceLinkToggle(position, property, localizedString);
 
+            var localeContent = isLocaleSet
+                ? new GUIContent(selectedLocale.Identifier.Code, "Currently selected locale in the project.")
+                : NoSelectedLocale;
+            var localeSize = Styles.localeLabel.CalcSize(localeContent);
+            var localeLabelRect = new Rect(position.x + EditorGUIUtility.labelWidth + 2, position.y + 2,
+                localeSize.x + 4, localeSize.y - 4);
+
             if (property.isExpanded || isLocaleSet == false)
             {
                 /*
@@ -81,16 +94,8 @@ namespace CleanLocalizedStringInspector.Editor
                 var foldoutRect = new Rect(position.x, position.y, EditorGUIUtility.labelWidth - 32, EditorGUIUtility.singleLineHeight);
                 property.isExpanded = EditorGUI.Foldout(foldoutRect, property.isExpanded, label, true);
 
-                var textFieldRect = new Rect(position.x + EditorGUIUtility.labelWidth, position.y,
-                    position.width - EditorGUIUtility.labelWidth, fieldHeight);
-
-
-                var localeLabelRect = textFieldRect;
-                localeLabelRect.x -= 16 * 4;
-                localeLabelRect.width = 16 * 3;
-                localeLabelRect.y += 3;
-                localeLabelRect.height -= 6;
-
+                var textFieldRect = new Rect(localeLabelRect.xMax + 4, position.y,
+                    position.xMax - localeLabelRect.xMax - 4, fieldHeight);
 
                 StringTable table = null;
                 StringTableEntry entry = null;
@@ -104,7 +109,7 @@ namespace CleanLocalizedStringInspector.Editor
 
                 EditorGUI.BeginChangeCheck();
                 string newValue = attr.LineCount > 1
-                    ? EditorGUI.TextArea(textFieldRect, value)
+                    ? EditorGUI.TextArea(textFieldRect, value, Styles.textArea)
                     : EditorGUI.TextField(textFieldRect, value);
                 if (EditorGUI.EndChangeCheck() && !string.IsNullOrEmpty(newValue))
                 {
@@ -159,6 +164,7 @@ namespace CleanLocalizedStringInspector.Editor
                         var tempKey = $"TEMP_{System.Guid.NewGuid():N}";
                         
                         entry = table.AddEntry(tempKey, newValue);
+
                         var newKeyName = LocalizationKeyNameGenerator.GetKeyNameFromTemplate(attr.KeyNameTemplate, property, entry, tableCollection.SharedData);
                         if (string.IsNullOrEmpty(newKeyName) == false)
                         {
@@ -185,14 +191,14 @@ namespace CleanLocalizedStringInspector.Editor
 
             if (property.isExpanded == false)
             {
-                DrawLocale(position, isLocaleSet);
+                DrawLocale(localeLabelRect, localeContent);
                 DrawTableReference(position, localizedString);
             }
         }
 
         private static void DrawTableReferenceLinkToggle(Rect position, SerializedProperty property, LocalizedString localizedString)
         {
-            var tableEntryLinkRect = new Rect(position.x + EditorGUIUtility.labelWidth - 16, position.y, 16, EditorGUIUtility.singleLineHeight);
+            var tableEntryLinkRect = new Rect(position.x + EditorGUIUtility.labelWidth - 20, position.y, 20, EditorGUIUtility.singleLineHeight);
             var isLinked = localizedString.IsEmpty == false;
             if (isLinked)
             {
@@ -255,19 +261,8 @@ namespace CleanLocalizedStringInspector.Editor
             return $"{tableReference.TableCollectionName}/{entryKey}";
         }
 
-        private static void DrawLocale(Rect position, bool isLocaleSet)
+        private static void DrawLocale(Rect localeLabelRect, GUIContent content)
         {
-            // When any text field is in focus - don't draw locale to prevent obscuring text.
-            if (EditorGUIUtility.editingTextField)
-                return;
-
-            var selectedLocale = LocalizationEditorSettings.ActiveLocalizationSettings.GetSelectedLocale();
-            var content = isLocaleSet ? new GUIContent(selectedLocale.Identifier.Code, "Currently selected locale in the project.") : NoSelectedLocale;
-            var size = Styles.localeLabel.CalcSize(content);
-            var localeLabelRect = new Rect(position.xMax - size.x - 2, position.y, size.x, EditorGUIUtility.singleLineHeight);
-            localeLabelRect.y += 3;
-            localeLabelRect.height -= 6;
-
             EditorGUI.LabelField(localeLabelRect, content, Styles.localeLabel);
         }
 
