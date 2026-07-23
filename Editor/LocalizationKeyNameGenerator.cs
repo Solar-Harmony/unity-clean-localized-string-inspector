@@ -28,11 +28,13 @@ namespace CleanLocalizedStringInspector.Editor
             if (sharedTableData.Contains(result))
             {
                 var baseLength = result.Length;
-                var similarEntries = sharedTableData.Entries.Where(x => x.Key.EndsWith(result)).ToArray();
+                var similarEntries = sharedTableData.Entries
+                    .Where(x => x.Key.EndsWith(result))
+                    .ToArray();
                 int maxIndex = 0;
                 foreach (var e in similarEntries)
                 {
-                    var prefix = e.Key.Substring(e.Key.Length - baseLength);
+                    var prefix = e.Key.Substring(0, e.Key.Length - baseLength);
                     if (string.IsNullOrEmpty(prefix) || prefix[^1] != '_')
                         continue;
                     if (int.TryParse(prefix[..^1], out var num) && num > maxIndex)
