@@ -64,38 +64,32 @@ namespace CleanLocalizedStringInspector.Editor
             var isLocaleSet = selectedLocale != null;
             var attr = attribute as CleanLocalizedStringAttribute;
 
-            // This has to be drawn before property to be first to catch click event.
-            DrawTableReferenceLinkToggle(position, property, localizedString);
+            if (property.isExpanded)
+                DrawTableReferenceLinkToggle(position, property, localizedString);
 
             var localeContent = isLocaleSet
                 ? new GUIContent(selectedLocale.Identifier.Code, "Currently selected locale in the project.")
                 : NoSelectedLocale;
             var localeSize = Styles.localeLabel.CalcSize(localeContent);
-            var localeLabelRect = new Rect(position.x + EditorGUIUtility.labelWidth + 2, position.y + 2,
+            var localeLabelRect = new Rect(position.x + position.width - localeSize.x - 26, position.y + 2,
                 localeSize.x + 4, localeSize.y - 4);
 
-            if (property.isExpanded || isLocaleSet == false)
+            if (property.isExpanded)
             {
-                /*
-                 * JUST DRAW THE REGULAR LOCALIZED STRING
-                 */
                 EditorGUI.PropertyField(position, property, label, true);
             }
             else
             {
-                /*
-                 * IF WE CAN FIND A TRANSLATION IN THE CURRENT LOCALE:
-                 * just draw a text field with that value.
-                 */
                 EditorGUI.BeginProperty(position, label, property);
 
                 var fieldHeight = EditorGUIUtility.singleLineHeight * attr.LineCount;
 
-                var foldoutRect = new Rect(position.x, position.y, EditorGUIUtility.labelWidth - 32, EditorGUIUtility.singleLineHeight);
+                var foldoutWidth = EditorStyles.foldout.CalcSize(label).x;
+                var foldoutRect = new Rect(position.x, position.y, foldoutWidth, EditorGUIUtility.singleLineHeight);
                 property.isExpanded = EditorGUI.Foldout(foldoutRect, property.isExpanded, label, true);
 
-                var textFieldRect = new Rect(localeLabelRect.xMax + 4, position.y,
-                    position.xMax - localeLabelRect.xMax - 4, fieldHeight);
+                var textFieldRect = new Rect(position.x + foldoutWidth, position.y,
+                    position.width - foldoutWidth, fieldHeight);
 
                 StringTable table = null;
                 StringTableEntry entry = null;
@@ -187,6 +181,9 @@ namespace CleanLocalizedStringInspector.Editor
                 // Yes, using goto is considered code smell, but we must call EditorGUI.EndProperty(), and in this case goto is the simplest solution.  
                 EndPropertyLabel:
                 EditorGUI.EndProperty();
+
+                var linkToggleRect = new Rect(position.x + position.width - EditorGUIUtility.labelWidth, position.y, position.width, position.height);
+                DrawTableReferenceLinkToggle(linkToggleRect, property, localizedString);
             }
 
             if (property.isExpanded == false)
