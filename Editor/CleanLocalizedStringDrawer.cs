@@ -88,8 +88,9 @@ namespace CleanLocalizedStringInspector.Editor
                 var foldoutRect = new Rect(position.x, position.y, foldoutWidth, EditorGUIUtility.singleLineHeight);
                 property.isExpanded = EditorGUI.Foldout(foldoutRect, property.isExpanded, label, true);
 
-                var textFieldRect = new Rect(position.x + foldoutWidth, position.y,
-                    position.width - foldoutWidth, fieldHeight);
+                const float labelToFieldGap = 4f;
+                var textFieldRect = new Rect(position.x + foldoutWidth + labelToFieldGap, position.y,
+                    position.width - foldoutWidth - labelToFieldGap, fieldHeight);
 
                 StringTable table = null;
                 StringTableEntry entry = null;
