@@ -1,6 +1,6 @@
 {
   "name": "com.starasgames.unity-clean-localized-string-inspector",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "displayName": "Clean Localized String Inspector",
   "description": "Improves UX of the LocalizedString in the inspector. Based on com.unity.localization package.",
   "unity": "2022.3",
